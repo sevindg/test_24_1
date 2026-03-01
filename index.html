@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quest Master Quiz</title>
+    <style>
+        :root {
+            --bg: #0a0e17;
+            --card-bg: #161b22;
+            --accent: #00f2ff;
+            --accent-2: #7000ff;
+            --text: #e6edf3;
+            --success: #238636;
+            --error: #da3633;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            background-image: radial-gradient(circle at 50% 50%, #1a1f35 0%, #0a0e17 100%);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        #quiz-container {
+            background: var(--card-bg);
+            width: 90%;
+            max-width: 700px;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.15);
+            border: 1px solid rgba(0, 242, 255, 0.2);
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: #30363d;
+            border-radius: 3px;
+            margin-bottom: 30px;
+        }
+
+        #progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            width: 0%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        h2 {
+            font-size: 1.6rem;
+            margin-bottom: 25px;
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: #21262d;
+            border: 1px solid #30363d;
+            padding: 15px 20px;
+            border-radius: 12px;
+            color: var(--text);
+            cursor: pointer;
+            text-align: left;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .option-btn:hover {
+            border-color: var(--accent);
+            background: #2d333b;
+            transform: translateX(5px);
+        }
+
+        .option-btn.selected {
+            background: rgba(112, 0, 255, 0.2);
+            border-color: var(--accent-2);
+        }
+
+        /* Matching Styles */
+        .matching-area {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .match-column {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .match-item {
+            padding: 12px;
+            background: #21262d;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .match-item.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        .match-item.matched {
+            opacity: 0.3;
+            cursor: default;
+            background: #0d1117;
+        }
+
+        button#next-btn {
+            margin-top: 30px;
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(45deg, var(--accent), var(--accent-2));
+            color: white;
+            font-weight: bold;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+
+        button#next-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #result-screen {
+            text-align: center;
+            display: none;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 5px solid var(--accent);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3rem;
+            margin: 20px auto;
+            color: var(--accent);
+            text-shadow: 0 0 15px var(--accent);
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div class="progress-bar"><div id="progress-fill"></div></div>
+    
+    <div id="question-area">
+        <h2 id="question-text">Загрузка вопроса...</h2>
+        <div id="options-container" class="options-grid"></div>
+        <button id="next-btn" onclick="handleNext()" disabled>Далее</button>
+    </div>
+
+    <div id="result-screen">
+        <h2>Миссия завершена!</h2>
+        <div class="score-circle" id="final-score">0</div>
+        <p id="result-message"></p>
+        <button id="next-btn" onclick="location.reload()">Пройти заново</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            type: 'single',
+            q: 'Какой инструмент позволяет игре «запомнить», на каком этапе находится квест?',
+            options: ['Таймеры', 'Глобальные переменные', 'Спрайты', 'Звуковые эффекты'],
+            correct: 1
+        },
+        {
+            type: 'multiple',
+            q: 'Какие состояния квеста мы настраивали в уроке? (выберите все верные)',
+            options: ['0 — Квест не взят', '1 — Квест в процессе поиска', '2 — Предмет найден, пора сдавать', '3 — Квест полностью завершен'],
+            correct: [0, 1, 2, 3]
+        },
+        {
+            type: 'single',
+            q: 'Зачем мы скрываем квестовый предмет (например, меч) в начале игры?',
+            options: ['Чтобы игра не тормозила', 'Чтобы игрок не нашел его раньше, чем поговорит с NPC', 'Чтобы меч не заржавел', 'Это случайная настройка'],
+            correct: 1
+        },
+        {
+            type: 'matching',
+            q: 'Соотнеси значение переменной Quest и событие в игре:',
+            left: ['Значение 0', 'Значение 1', 'Значение 2'],
+            right: ['Меч появляется в лесу', 'NPC предлагает задание', 'NPC благодарит и дает золото'],
+            pairs: {0:1, 1:0, 2:2} // Индексы: 0(Quest 0) -> 1(Предлагает), 1(Quest 1) -> 0(Меч в лесу), 2(Quest 2) -> 2(Благодарит)
+        },
+        {
+            type: 'single',
+            q: 'Что превращает обычную "прогулку по карте" в настоящее приключение?',
+            options: ['Наличие квестов и целей', 'Высокая скорость бега', 'Красивые деревья', 'Большое количество врагов'],
+            correct: 0
+        },
+        {
+            type: 'multiple',
+            q: 'Что происходит, когда переменная Quest становится равна 3?',
+            options: ['Игрок получает награду', 'Квест считается завершенным', 'NPC перестает просить о помощи', 'Игра удаляется'],
+            correct: [0, 1, 2]
+        },
+        {
+            type: 'single',
+            q: 'Какое условие необходимо для начала диалога с NPC?',
+            options: ['Игрок просто стоит рядом', 'Столкновение (Collision) + нажатие клавиши', 'Нажатие на кнопку выхода', 'Когда наступает ночь'],
+            correct: 1
+        }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+    let userAnswers = [];
+    let selectedLeft = null;
+
+    const qText = document.getElementById('question-text');
+    const optionsCont = document.getElementById('options-container');
+    const nextBtn = document.getElementById('next-btn');
+    const progressFill = document.getElementById('progress-fill');
+
+    function loadQuestion() {
+        const q = questions[currentIdx];
+        qText.innerText = q.q;
+        optionsCont.innerHTML = '';
+        nextBtn.disabled = true;
+        progressFill.style.width = `${(currentIdx / questions.length) * 100}%`;
+
+        if (q.type === 'single' || q.type === 'multiple') {
+            q.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => selectOption(i, q.type);
+                optionsCont.appendChild(btn);
+            });
+        } else if (q.type === 'matching') {
+            const area = document.createElement('div');
+            area.className = 'matching-area';
+            
+            const leftCol = document.createElement('div');
+            leftCol.className = 'match-column';
+            q.left.forEach((text, i) => {
+                const item = document.createElement('div');
+                item.className = 'match-item';
+                item.innerText = text;
+                item.dataset.idx = i;
+                item.onclick = () => selectMatch(item, 'left');
+                leftCol.appendChild(item);
+            });
+
+            const rightCol = document.createElement('div');
+            rightCol.className = 'match-column';
+            q.right.forEach((text, i) => {
+                const item = document.createElement('div');
+                item.className = 'match-item';
+                item.innerText = text;
+                item.dataset.idx = i;
+                item.onclick = () => selectMatch(item, 'right');
+                rightCol.appendChild(item);
+            });
+
+            area.appendChild(leftCol);
+            area.appendChild(rightCol);
+            optionsCont.appendChild(area);
+            userAnswers = [];
+        }
+    }
+
+    function selectOption(idx, type) {
+        if (type === 'single') {
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.classList.remove('selected'));
+            btns[idx].classList.add('selected');
+            userAnswers = [idx];
+            nextBtn.disabled = false;
+        } else {
+            const btn = document.querySelectorAll('.option-btn')[idx];
+            btn.classList.toggle('selected');
+            userAnswers = Array.from(document.querySelectorAll('.option-btn.selected')).map(b => Array.from(optionsCont.children).indexOf(b));
+            nextBtn.disabled = userAnswers.length === 0;
+        }
+    }
+
+    function selectMatch(item, side) {
+        if (item.classList.contains('matched')) return;
+
+        if (side === 'left') {
+            document.querySelectorAll('.match-column:first-child .match-item').forEach(i => i.classList.remove('active'));
+            item.classList.add('active');
+            selectedLeft = item;
+        } else if (selectedLeft) {
+            const leftIdx = parseInt(selectedLeft.dataset.idx);
+            const rightIdx = parseInt(item.dataset.idx);
+            
+            if (questions[currentIdx].pairs[leftIdx] === rightIdx) {
+                selectedLeft.classList.add('matched');
+                item.classList.add('matched');
+                selectedLeft.classList.remove('active');
+                userAnswers.push(leftIdx);
+                selectedLeft = null;
+                
+                if (userAnswers.length === questions[currentIdx].left.length) {
+                    nextBtn.disabled = false;
+                }
+            } else {
+                item.style.borderColor = 'red';
+                setTimeout(() => item.style.borderColor = '', 500);
+            }
+        }
+    }
+
+    function handleNext() {
+        const q = questions[currentIdx];
+        let isCorrect = false;
+
+        if (q.type === 'single') {
+            if (userAnswers[0] === q.correct) score++;
+        } else if (q.type === 'multiple') {
+            const sortedUser = [...userAnswers].sort();
+            const sortedCorrect = [...q.correct].sort();
+            if (JSON.stringify(sortedUser) === JSON.stringify(sortedCorrect)) score++;
+        } else if (q.type === 'matching') {
+            score++; // Если дошли до конца соотнесения
+        }
+
+        currentIdx++;
+        if (currentIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('question-area').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        progressFill.style.width = '100%';
+        document.getElementById('final-score').innerText = score;
+        
+        const msg = document.getElementById('result-message');
+        if (score === questions.length) msg.innerText = "Невероятно! Ты настоящий геймдизайнер!";
+        else if (score > 4) msg.innerText = "Отличный результат! Квестовая система освоена.";
+        else msg.innerText = "Хорошая попытка! Стоит еще раз перечитать про переменные.";
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
